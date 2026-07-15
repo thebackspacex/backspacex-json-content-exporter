@@ -12,7 +12,8 @@ final class BSX_JCE_Content_Formatter {
 		WP_Post $post,
 		bool $include_acf = true,
 		bool $include_taxonomies = true,
-		bool $include_custom_fields = true
+		bool $include_custom_fields = true,
+		bool $include_content = true
 	): array {
 		$author = get_userdata( (int) $post->post_author );
 
@@ -20,7 +21,7 @@ final class BSX_JCE_Content_Formatter {
 			'id'             => (int) $post->ID,
 			'post_type'      => $post->post_type,
 			'status'         => $post->post_status,
-			'title'          => get_the_title( $post ),
+			'title'          => $this->decode_text( get_the_title( $post ) ),
 			'slug'           => $post->post_name,
 			'parent_id'      => (int) $post->post_parent,
 			'menu_order'     => (int) $post->menu_order,
@@ -30,10 +31,6 @@ final class BSX_JCE_Content_Formatter {
 				'raw'      => $post->post_excerpt,
 				'rendered' => $this->get_rendered_excerpt( $post ),
 			),
-			'content'        => array(
-				'raw'      => $post->post_content,
-				'rendered' => apply_filters( 'the_content', $post->post_content ),
-			),
 			'dates'          => array(
 				'created'      => get_post_time( 'c', false, $post ),
 				'created_gmt'  => get_post_time( 'c', true, $post ),
@@ -42,11 +39,18 @@ final class BSX_JCE_Content_Formatter {
 			),
 			'author'         => array(
 				'id'           => $author ? (int) $author->ID : 0,
-				'display_name' => $author ? $author->display_name : '',
+				'display_name' => $author ? $this->decode_text( $author->display_name ) : '',
 			),
 			'permalink'      => get_permalink( $post ),
 			'featured_image' => $this->get_featured_image_data( $post->ID ),
 		);
+
+		if ( $include_content ) {
+			$data['content'] = array(
+				'raw'      => $post->post_content,
+				'rendered' => apply_filters( 'the_content', $post->post_content ),
+			);
+		}
 
 		if ( $include_taxonomies ) {
 			$data['taxonomies'] = $this->get_taxonomy_data( $post );
@@ -55,7 +59,7 @@ final class BSX_JCE_Content_Formatter {
 			$data['acf'] = $this->get_acf_data( $post->ID );
 		}
 		if ( $include_custom_fields ) {
-			$data['custom_fields'] = $this->get_custom_fields( $post->ID );
+			$data['custom_fields'] = $this->get_custom_fields( $post->ID, $include_acf );
 		}
 
 		return apply_filters( 'bsx_jce_content_data', $data, $post );
@@ -82,7 +86,7 @@ final class BSX_JCE_Content_Formatter {
 			'id'          => (int) $attachment_id,
 			'url'         => wp_get_attachment_image_url( $attachment_id, 'full' ),
 			'alt'         => get_post_meta( $attachment_id, '_wp_attachment_image_alt', true ),
-			'title'       => get_the_title( $attachment_id ),
+			'title'       => $this->decode_text( get_the_title( $attachment_id ) ),
 			'caption'     => wp_get_attachment_caption( $attachment_id ),
 			'description' => get_post_field( 'post_content', $attachment_id ),
 			'mime_type'   => get_post_mime_type( $attachment_id ),
@@ -110,7 +114,7 @@ final class BSX_JCE_Content_Formatter {
 				$link = get_term_link( $term );
 				$items[] = array(
 					'id'          => (int) $term->term_id,
-					'name'        => $term->name,
+					'name'        => $this->decode_text( $term->name ),
 					'slug'        => $term->slug,
 					'description' => $term->description,
 					'parent_id'   => (int) $term->parent,
@@ -120,7 +124,7 @@ final class BSX_JCE_Content_Formatter {
 			}
 			$data[ $taxonomy_name ] = array(
 				'name'         => $taxonomy_name,
-				'label'        => $taxonomy->label,
+				'label'        => $this->decode_text( $taxonomy->label ),
 				'hierarchical' => (bool) $taxonomy->hierarchical,
 				'terms'        => $items,
 			);
@@ -143,14 +147,15 @@ final class BSX_JCE_Content_Formatter {
 		return $data;
 	}
 
-	private function get_custom_fields( int $post_id ): array {
+	private function get_custom_fields( int $post_id, bool $exclude_acf_fields = false ): array {
 		$all_meta = get_post_meta( $post_id );
 		if ( ! is_array( $all_meta ) ) {
 			return array();
 		}
 		$data = array();
+		$acf_keys = $exclude_acf_fields ? $this->get_acf_field_names( $post_id ) : array();
 		foreach ( $all_meta as $key => $values ) {
-			if ( str_starts_with( $key, '_' ) ) {
+			if ( str_starts_with( $key, '_' ) || in_array( $key, $acf_keys, true ) ) {
 				continue;
 			}
 			$normalized = array();
@@ -162,6 +167,30 @@ final class BSX_JCE_Content_Formatter {
 		return $data;
 	}
 
+	private function get_acf_field_names( int $post_id ): array {
+		if ( ! function_exists( 'get_field_objects' ) ) {
+			return array();
+		}
+
+		$fields = get_field_objects( $post_id, false, false );
+		if ( ! is_array( $fields ) ) {
+			return array();
+		}
+
+		$names = array();
+		foreach ( $fields as $field ) {
+			if ( is_array( $field ) && ! empty( $field['name'] ) ) {
+				$names[] = sanitize_key( (string) $field['name'] );
+			}
+		}
+
+		return array_values( array_unique( $names ) );
+	}
+
+	private function decode_text( mixed $value ): string {
+		return wp_specialchars_decode( (string) $value, ENT_QUOTES );
+	}
+
 	private function normalize_value( mixed $value ): mixed {
 		if ( null === $value || is_scalar( $value ) ) {
 			return $value;
@@ -171,7 +200,7 @@ final class BSX_JCE_Content_Formatter {
 				'id'        => (int) $value->ID,
 				'post_type' => $value->post_type,
 				'status'    => $value->post_status,
-				'title'     => get_the_title( $value ),
+				'title'     => $this->decode_text( get_the_title( $value ) ),
 				'slug'      => $value->post_name,
 				'permalink' => get_permalink( $value ),
 			);
@@ -181,7 +210,7 @@ final class BSX_JCE_Content_Formatter {
 			return array(
 				'id'          => (int) $value->term_id,
 				'taxonomy'    => $value->taxonomy,
-				'name'        => $value->name,
+				'name'        => $this->decode_text( $value->name ),
 				'slug'        => $value->slug,
 				'description' => $value->description,
 				'parent_id'   => (int) $value->parent,
@@ -191,7 +220,7 @@ final class BSX_JCE_Content_Formatter {
 		if ( $value instanceof WP_User ) {
 			return array(
 				'id'           => (int) $value->ID,
-				'display_name' => $value->display_name,
+				'display_name' => $this->decode_text( $value->display_name ),
 			);
 		}
 		if ( $value instanceof DateTimeInterface ) {

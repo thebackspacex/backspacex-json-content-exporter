@@ -4,7 +4,7 @@ Tags: json, export, rest api, acf, flutter
 Requires at least: 6.5
 Tested up to: 6.8
 Requires PHP: 8.1
-Stable tag: 1.0.0
+Stable tag: 1.0.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -50,6 +50,13 @@ No. Version 1.0.0 serves completed session files through an authenticated, nonce
 No. Data is preserved by default. Enable the uninstall cleanup option in API Settings before uninstalling when complete removal is required.
 
 == Changelog ==
+= 1.0.1 =
+* Added lightweight collection responses: full post content is excluded by default from list endpoints.
+* Added the `include_content=true` parameter to restore full content in collection responses.
+* Single-content endpoints continue to include full content by default.
+* Prevented ACF values from being duplicated inside `custom_fields` when ACF output is enabled.
+* Decoded HTML entities in titles and other plain-text labels for cleaner mobile-app output.
+
 
 = 1.0.0 =
 * Stable production release.

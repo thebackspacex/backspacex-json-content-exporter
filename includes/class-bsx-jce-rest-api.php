@@ -64,6 +64,7 @@ final class BSX_JCE_REST_API {
 				'include_acf' => array( 'default' => true, 'sanitize_callback' => 'rest_sanitize_boolean' ),
 				'include_taxonomies' => array( 'default' => true, 'sanitize_callback' => 'rest_sanitize_boolean' ),
 				'include_custom_fields' => array( 'default' => true, 'sanitize_callback' => 'rest_sanitize_boolean' ),
+				'include_content' => array( 'default' => true, 'sanitize_callback' => 'rest_sanitize_boolean' ),
 			),
 		) );
 	}
@@ -201,7 +202,8 @@ final class BSX_JCE_REST_API {
 					$post,
 					rest_sanitize_boolean( $request->get_param( 'include_acf' ) ),
 					rest_sanitize_boolean( $request->get_param( 'include_taxonomies' ) ),
-					rest_sanitize_boolean( $request->get_param( 'include_custom_fields' ) )
+					rest_sanitize_boolean( $request->get_param( 'include_custom_fields' ) ),
+					rest_sanitize_boolean( $request->get_param( 'include_content' ) )
 				);
 			}
 		}
@@ -223,6 +225,7 @@ final class BSX_JCE_REST_API {
 				'generated_at' => current_time( 'mysql' ),
 				'generated_at_gmt' => current_time( 'mysql', true ),
 				'sync_mode' => '' !== $modified_after ? 'incremental' : 'full',
+				'content_included' => rest_sanitize_boolean( $request->get_param( 'include_content' ) ),
 			),
 			'items' => $items,
 		);
@@ -287,7 +290,8 @@ final class BSX_JCE_REST_API {
 				$post,
 				rest_sanitize_boolean( $request->get_param( 'include_acf' ) ),
 				rest_sanitize_boolean( $request->get_param( 'include_taxonomies' ) ),
-				rest_sanitize_boolean( $request->get_param( 'include_custom_fields' ) )
+				rest_sanitize_boolean( $request->get_param( 'include_custom_fields' ) ),
+				rest_sanitize_boolean( $request->get_param( 'include_content' ) )
 			),
 		);
 
@@ -308,6 +312,7 @@ final class BSX_JCE_REST_API {
 			'include_acf' => array( 'default' => true, 'sanitize_callback' => 'rest_sanitize_boolean' ),
 			'include_taxonomies' => array( 'default' => true, 'sanitize_callback' => 'rest_sanitize_boolean' ),
 			'include_custom_fields' => array( 'default' => true, 'sanitize_callback' => 'rest_sanitize_boolean' ),
+			'include_content' => array( 'default' => false, 'sanitize_callback' => 'rest_sanitize_boolean' ),
 		);
 	}
 
