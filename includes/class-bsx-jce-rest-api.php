@@ -312,10 +312,22 @@ final class BSX_JCE_REST_API {
 			'include_acf' => array( 'default' => true, 'sanitize_callback' => 'rest_sanitize_boolean' ),
 			'include_taxonomies' => array( 'default' => true, 'sanitize_callback' => 'rest_sanitize_boolean' ),
 			'include_custom_fields' => array( 'default' => true, 'sanitize_callback' => 'rest_sanitize_boolean' ),
-			'include_content' => array( 'default' => false, 'sanitize_callback' => 'rest_sanitize_boolean' ),
+			'include_content' => array( 'default' => $this->get_collection_content_default(), 'sanitize_callback' => 'rest_sanitize_boolean' ),
 		);
 	}
 
+
+
+	/**
+	 * Returns the saved default for full content in collection responses.
+	 *
+	 * Individual requests may override this with include_content=true or false.
+	 */
+	private function get_collection_content_default(): bool {
+		$settings = $this->get_api_settings();
+
+		return ! empty( $settings['collection_full_content'] );
+	}
 
 	private function get_cached_response( WP_REST_Request $request ): ?WP_REST_Response {
 		$settings = $this->get_api_settings();
@@ -384,7 +396,7 @@ final class BSX_JCE_REST_API {
 	}
 
 	private function get_api_settings(): array {
-		$defaults = array( 'enabled' => true, 'token_required' => false, 'token' => '', 'post_types' => array( 'post', 'page' ), 'cors_enabled' => false, 'allowed_origins' => array(), 'cache_enabled' => true, 'cache_ttl' => 300, 'rate_limit_enabled' => true, 'rate_limit_per_minute' => 120, 'request_logging' => false, 'request_log_limit' => 100 );
+		$defaults = array( 'enabled' => true, 'token_required' => false, 'token' => '', 'post_types' => array( 'post', 'page' ), 'cors_enabled' => false, 'allowed_origins' => array(), 'collection_full_content' => false, 'cache_enabled' => true, 'cache_ttl' => 300, 'rate_limit_enabled' => true, 'rate_limit_per_minute' => 120, 'request_logging' => false, 'request_log_limit' => 100 );
 		$settings = get_option( $this->option_name, array() );
 		return wp_parse_args( is_array( $settings ) ? $settings : array(), $defaults );
 	}

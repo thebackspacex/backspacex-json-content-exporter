@@ -3,7 +3,7 @@
  * Plugin Name: BackspaceX JSON Content Exporter
  * Plugin URI: https://backspacex.com/
  * Description: Export WordPress content, ACF fields, taxonomies, custom fields, and media as Flutter-ready JSON files and REST API responses.
- * Version: 1.0.1
+ * Version: 1.0.2
  * Author: BackspaceX
  * Author URI: https://backspacex.com/
  * Text Domain: backspacex-json-content-exporter
@@ -16,7 +16,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'BSX_JCE_VERSION', '1.0.1' );
+define( 'BSX_JCE_VERSION', '1.0.2' );
 define( 'BSX_JCE_FILE', __FILE__ );
 define( 'BSX_JCE_BASENAME', plugin_basename( __FILE__ ) );
 define( 'BSX_JCE_PATH', plugin_dir_path( __FILE__ ) );
